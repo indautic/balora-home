@@ -52,7 +52,7 @@ export default function HeroContent({ heroImage }: { heroImage: string }) {
       >
         <motion.p
           variants={item}
-          className="mb-5 text-xs uppercase tracking-[0.35em] text-brand-gold"
+          className="mb-5 text-center text-xs uppercase tracking-[0.35em] text-brand-gold"
         >
           Inmobiliaria boutique · Sant Cugat del Vallès
         </motion.p>
