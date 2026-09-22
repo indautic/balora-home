@@ -1,0 +1,57 @@
+export const seedProperties = [
+  {
+    id: "112540709",
+    title: "Chalet adosado en Ca n'Oriol - Can Rosés",
+    location: "Rubí",
+    price: "495.000 €",
+    details: ["4 hab.", "163 m²", "Garaje incluido"],
+    tag: "Exclusiva",
+    href: "https://www.idealista.com/pro/balancehome/inmueble/112540709/",
+  },
+  {
+    id: "111429372",
+    title: "Villa en Mas Fuster - Valldoreix",
+    location: "Sant Cugat del Vallès",
+    price: "979.000 €",
+    priceBefore: "1.100.000 €",
+    details: ["5 hab.", "237 m²", "Garaje incluido"],
+    tag: "Villa",
+    href: "https://www.idealista.com/pro/balancehome/inmueble/111429372/",
+  },
+  {
+    id: "110793080",
+    title: "Casa independiente con vistas despejadas",
+    location: "Vallirana",
+    price: "450.000 €",
+    details: ["4 hab.", "195 m²", "Garaje incluido"],
+    href: "https://www.idealista.com/pro/balancehome/inmueble/110793080/",
+  },
+  {
+    id: "111517455",
+    title: "Piso en el centro, junto a la estación",
+    location: "Rubí",
+    price: "250.000 €",
+    details: ["3 hab.", "124 m²", "Bajo con ascensor"],
+    href: "https://www.idealista.com/pro/balancehome/inmueble/111517455/",
+  },
+  {
+    id: "110549924",
+    title: "Terreno urbano residencial",
+    location: "Llinars del Vallès",
+    price: "65.000 €",
+    details: ["754 m²", "Urbano (solar)"],
+    tag: "Terreno",
+    href: "https://www.idealista.com/pro/balancehome/inmueble/110549924/",
+  },
+  {
+    id: "108621284",
+    title: "Terreno edificable orientación sur",
+    location: "Piera",
+    price: "29.000 €",
+    details: ["848 m²", "Urbano (solar)"],
+    tag: "Terreno",
+    href: "https://www.idealista.com/pro/balancehome/inmueble/108621284/",
+  },
+];
+
+export const idealistaProfileUrl = "https://www.idealista.com/pro/balancehome/";

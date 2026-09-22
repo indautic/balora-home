@@ -30,11 +30,22 @@ yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 
-# env files (can opt-in for committing if needed)
+# env files (.env.example is a template with no real secrets — keep it tracked)
 .env*
+!.env.example
 
 # vercel
 .vercel
+
+# local sqlite database
+/data/*.db
+/data/*.db-journal
+/data/*.db-wal
+/data/*.db-shm
+
+# user-uploaded media (persisted on the server, not in git)
+/public/uploads/**
+!/public/uploads/**/.gitkeep
 
 # typescript
 *.tsbuildinfo
