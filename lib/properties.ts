@@ -221,6 +221,16 @@ export function reorderProperties(orderedIds: string[]) {
   tx(orderedIds);
 }
 
+/** Fija el orden de las fotos; la primera es la portada. */
+export function reorderPhotos(propertyId: string, orderedPhotoIds: string[]) {
+  const stmt = db.prepare(
+    "UPDATE property_photos SET sort_order = ? WHERE id = ? AND property_id = ?"
+  );
+  db.transaction((ids: string[]) => {
+    ids.forEach((photoId, i) => stmt.run(i, photoId, propertyId));
+  })(orderedPhotoIds);
+}
+
 export function addPhoto(propertyId: string, url: string) {
   const maxOrder = (
     db
