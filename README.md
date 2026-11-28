@@ -35,8 +35,10 @@ la lógica de negocio sigue siendo la misma de siempre
 (`lib/properties.ts`, `lib/leads.ts`, `lib/reviews.ts`, `lib/settings.ts`,
 `lib/upload.ts`), solo cambia cómo se invoca.
 
-Los datos se guardan en `data/balora.db` (SQLite) y las fotos en
-`public/uploads/`. Ninguna de las dos carpetas está en git — son datos que
+Los datos (base SQLite `balora.db` y fotos en `uploads/`) viven en la carpeta
+`BALORA_DATA_DIR` (por defecto `./data` en desarrollo; en el servidor,
+`/var/lib/balora-home`). Las fotos se sirven desde `/uploads/...` con un
+route handler (`app/uploads/[...ruta]/route.ts`), no desde `public/`. Ninguna de las dos carpetas está en git — son datos que
 vive el propio servidor, no código fuente.
 
 ## Leads de idealista

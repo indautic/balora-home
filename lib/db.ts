@@ -1,11 +1,11 @@
 import Database from "better-sqlite3";
 import path from "node:path";
 import fs from "node:fs";
+import { DATA_DIR } from "@/lib/paths";
 
-const dataDir = path.join(process.cwd(), "data");
-if (!fs.existsSync(dataDir)) fs.mkdirSync(dataDir, { recursive: true });
+if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true, mode: 0o700 });
 
-const dbPath = path.join(dataDir, "balora.db");
+const dbPath = path.join(DATA_DIR, "balora.db");
 
 declare global {
   var __baloraDb: Database.Database | undefined;
