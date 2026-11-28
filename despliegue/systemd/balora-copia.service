@@ -29,6 +29,6 @@ LockPersonality=yes
 RestrictAddressFamilies=AF_UNIX
 CapabilityBoundingSet=CAP_DAC_READ_SEARCH CAP_DAC_OVERRIDE CAP_FOWNER CAP_CHOWN
 SystemCallFilter=@system-service
-SystemCallFilter=~@privileged @resources
+# (sin ~@privileged: sqlite3 como root usa llamadas de ese grupo y moriría con SIGSYS)
 SystemCallArchitectures=native
 UMask=0077

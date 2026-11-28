@@ -5,6 +5,7 @@
 #   sudo balora-gestion logs [unidad] [líneas]   p. ej.: logs web 50  (web|admin|leads|copia|purga)
 #   sudo balora-gestion contar       nº de propiedades y de leads (solo números)
 set -uo pipefail
+cd / || exit 1
 [ "$(id -u)" -eq 0 ] || exec sudo "$0" "$@"
 ENV_FILE="${BALORA_ENV_FILE:-/etc/balora-home.env}"
 

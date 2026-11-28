@@ -50,7 +50,8 @@ fi
 chmod 600 "$out"
 
 # Rotación: se quedan las $KEEP más recientes.
-ls -1t "$DEST"/balora-*.tar "$DEST"/balora-*.tar.age 2>/dev/null | tail -n +"$((KEEP + 1))" | xargs -r rm -f --
+find "$DEST" -maxdepth 1 -type f \( -name "balora-*.tar" -o -name "balora-*.tar.age" \) -printf "%T@ %p\n" \
+  | sort -rn | tail -n +"$((KEEP + 1))" | cut -d" " -f2- | xargs -r rm -f --
 
 size="$(du -h "$out" | cut -f1)"
-echo "Copia hecha: $(basename "$out") ($size), $n base(s) de datos. Copias guardadas: $(ls -1 "$DEST"/balora-*.tar* 2>/dev/null | wc -l)"
+echo "Copia hecha: $(basename "$out") ($size), $n base(s) de datos. Copias guardadas: $(find "$DEST" -maxdepth 1 -type f -name "balora-*.tar*" | wc -l)"
