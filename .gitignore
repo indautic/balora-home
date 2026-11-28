@@ -53,3 +53,5 @@ next-env.d.ts
 
 # fotos subidas (BALORA_DATA_DIR/uploads en desarrollo)
 /data/uploads/
+# scripts empaquetados (npm run build:scripts)
+/dist/

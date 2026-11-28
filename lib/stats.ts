@@ -67,6 +67,7 @@ export function getSummary() {
       publishedWithoutPhotos: withoutPhotos,
     },
     leads: {
+      total: (db.prepare("SELECT COUNT(*) AS c FROM leads").get() as { c: number }).c,
       today: countLeadsSince(startOfTodayMadrid()),
       last7: countLeadsSince(days(7)),
       last30: countLeadsSince(days(30)),
