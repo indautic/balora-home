@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "fetch-leads": "tsx scripts/fetch-leads.ts",
+    "purge-leads": "tsx scripts/purge-leads.ts",
     "verify-parser": "tsx scripts/verify-parser.ts"
   },
   "dependencies": {

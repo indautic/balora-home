@@ -69,6 +69,17 @@ export function leadExists(id: string): boolean {
   return !!db.prepare("SELECT 1 FROM leads WHERE id = ?").get(id);
 }
 
+/** Derecho de supresión: borra un lead por completo. */
+export function deleteLead(id: string) {
+  db.prepare("DELETE FROM leads WHERE id = ?").run(id);
+}
+
+/** Borra los leads recibidos hace más de `days` días. Devuelve cuántos. */
+export function purgeLeadsOlderThan(days: number): number {
+  const cutoff = new Date(Date.now() - days * 24 * 3600 * 1000).toISOString();
+  return db.prepare("DELETE FROM leads WHERE received_at < ?").run(cutoff).changes;
+}
+
 export function updateLeadStatus(id: string, status: LeadStatus) {
   db.prepare("UPDATE leads SET status = ? WHERE id = ?").run(status, id);
 }

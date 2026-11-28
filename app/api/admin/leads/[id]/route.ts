@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireApiKey } from "@/lib/api-auth";
-import { leadExists, updateLeadStatus, type LeadStatus } from "@/lib/leads";
+import { deleteLead, leadExists, updateLeadStatus, type LeadStatus } from "@/lib/leads";
 import { ValidationError, errorResponse, notFoundResponse, readJson, validId } from "@/lib/validate";
 
 const VALID_STATUSES: LeadStatus[] = ["new", "contacted", "archived"];
@@ -27,4 +27,19 @@ export async function PATCH(
   } catch (e) {
     return errorResponse(e);
   }
+}
+
+/** Derecho de supresión: borra el lead de forma definitiva. */
+export async function DELETE(
+  request: Request,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  const authError = requireApiKey(request);
+  if (authError) return authError;
+
+  const { id } = await params;
+  if (!validId(id) || !leadExists(id)) return notFoundResponse("Lead no encontrado.");
+
+  deleteLead(id);
+  return NextResponse.json({ ok: true });
 }
