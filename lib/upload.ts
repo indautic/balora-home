@@ -5,7 +5,7 @@ import { UPLOADS_DIR } from "@/lib/paths";
 import { resolveInUploads } from "@/lib/upload-path";
 
 export const MAX_BYTES = 10 * 1024 * 1024; // 10 MB por foto
-export const MAX_FILES_PER_REQUEST = 20;
+export const MAX_FILES_PER_REQUEST = 10; // la VM tiene poca RAM: los multipart se cargan en memoria
 
 export class UploadError extends Error {}
 
