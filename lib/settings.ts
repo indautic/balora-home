@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 export const SETTINGS_KEYS = {
   heroImage: "hero_image",
   manifestoImage: "manifesto_image",
+  conceptImage: "concept_image",
 } as const;
 
 export const DEFAULT_SETTINGS: Record<string, string> = {
@@ -10,6 +11,8 @@ export const DEFAULT_SETTINGS: Record<string, string> = {
     "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1920&q=80",
   [SETTINGS_KEYS.manifestoImage]:
     "https://images.unsplash.com/photo-1613977257363-707ba9348227?auto=format&fit=crop&w=1200&q=80",
+  [SETTINGS_KEYS.conceptImage]:
+    "https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=1200&q=80",
 };
 
 export function getSetting(key: string): string {
