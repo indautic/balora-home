@@ -1,0 +1,53 @@
+[Unit]
+Description=Balora Home - web pública (Next.js, solo 127.0.0.1:3000)
+After=network.target
+Documentation=file:///opt/balora-home/README.md
+
+[Service]
+Type=simple
+User=balora
+Group=balora
+WorkingDirectory=/opt/balora-home
+EnvironmentFile=/etc/balora-home.env
+Environment=NODE_ENV=production
+Environment=NEXT_TELEMETRY_DISABLED=1
+Environment=NODE_OPTIONS=--max-old-space-size=384
+ExecStart=/usr/bin/node /opt/balora-home/node_modules/next/dist/bin/next start -H 127.0.0.1 -p 3000
+Restart=on-failure
+RestartSec=5
+MemoryMax=500M
+# Solo bucle local: la web no habla con nada de fuera y nadie de fuera habla con ella.
+IPAddressDeny=any
+IPAddressAllow=localhost
+# --- Endurecimiento (systemd-analyze security) ---
+# MemoryDenyWriteExecute NO se usa: Node/V8 genera código en memoria (JIT) y no arrancaría.
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=/var/lib/balora-home
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+PrivateUsers=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+ProcSubset=pid
+RestrictNamespaces=yes
+RestrictSUIDSGID=yes
+RestrictRealtime=yes
+LockPersonality=yes
+RemoveIPC=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+CapabilityBoundingSet=
+AmbientCapabilities=
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources
+SystemCallArchitectures=native
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

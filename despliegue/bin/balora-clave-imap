@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# Guarda el acceso IMAP del buzón donde llegan los avisos de idealista (contraseña de aplicación
+# de Google) y ACTIVA la revisión cada 10 minutos (balora-leads.timer).
+#   sudo balora-clave-imap
+set -euo pipefail
+. "$(dirname "$(readlink -f "$0")")/_entorno.sh"
+necesita_root
+
+read -r -p "Dirección del buzón (p. ej. alguien@gmail.com): " usuario
+read -r -s -p "Contraseña de aplicación de Google (16 letras, no se muestra): " p1; echo
+read -r -s -p "Repítela: " p2; echo
+[ "$p1" = "$p2" ] || { echo "No coinciden. No se ha cambiado nada." >&2; exit 1; }
+clave="${p1// /}"            # Google la muestra en bloques con espacios
+unset p1 p2
+case "$usuario" in *@*.*) ;; *) echo "La dirección no parece un email. No se ha cambiado nada." >&2; exit 1 ;; esac
+[[ "$clave" =~ ^[A-Za-z0-9]{12,64}$ ]] || { echo "La contraseña de aplicación solo debe llevar letras y números (16 en Google). No se ha cambiado nada." >&2; exit 1; }
+[[ "$usuario" =~ ^[A-Za-z0-9._%+@-]+$ ]] || { echo "Caracteres no válidos en la dirección." >&2; exit 1; }
+
+poner_entorno IMAP_USER "$usuario"
+poner_entorno IMAP_APP_PASSWORD "$clave"
+unset clave
+grep -q '^IMAP_HOST=' "$ENV_FILE" || poner_entorno IMAP_HOST imap.gmail.com
+
+if systemctl cat balora-leads.timer >/dev/null 2>&1; then
+  systemctl enable --now balora-leads.timer
+  echo "Activada la revisión de leads cada 10 minutos."
+  echo "Para ver cómo va:  sudo journalctl -u balora-leads -n 20 --no-pager"
+else
+  echo "(balora-leads.timer aún no existe; ejecuta despliegue/instalar.sh y vuelve a lanzar este script.)"
+fi

@@ -1,0 +1,34 @@
+[Unit]
+Description=Balora Home - copia diaria (bases de datos + fotos), cifrada con age si hay clave pública
+ConditionPathExists=/var/lib/balora-home
+
+[Service]
+Type=oneshot
+User=root
+EnvironmentFile=/etc/balora-home.env
+ExecStart=/usr/local/sbin/balora-copia
+TimeoutStartSec=1800
+# Corre como root para leer los datos de balora, pero con casi todo recortado.
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=/var/backups/balora-home /var/lib/balora-home
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+PrivateNetwork=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictNamespaces=yes
+RestrictSUIDSGID=yes
+RestrictRealtime=yes
+LockPersonality=yes
+RestrictAddressFamilies=AF_UNIX
+CapabilityBoundingSet=CAP_DAC_READ_SEARCH CAP_DAC_OVERRIDE CAP_FOWNER CAP_CHOWN
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources
+SystemCallArchitectures=native
+UMask=0077

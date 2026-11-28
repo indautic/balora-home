@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# Guarda la clave PÚBLICA de age con la que se cifran las copias diarias. La clave privada
+# (age-keygen) se queda con José, NUNCA en esta máquina.
+#   sudo balora-clave-copias
+set -euo pipefail
+. "$(dirname "$(readlink -f "$0")")/_entorno.sh"
+necesita_root
+
+echo "Pega la clave PÚBLICA de age (empieza por «age1…»). La privada no la pegues aquí."
+read -r -p "Clave pública: " pub
+pub="${pub// /}"
+[[ "$pub" =~ ^age1[a-z0-9]{50,}$ ]] || { echo "No parece una clave pública de age. No se ha cambiado nada." >&2; exit 1; }
+printf 'prueba' | age -r "$pub" >/dev/null 2>&1 || { echo "age no acepta esa clave. No se ha cambiado nada." >&2; exit 1; }
+
+poner_entorno AGE_RECIPIENT "$pub"
+echo "Guardada. Las próximas copias (03:00, o 'sudo systemctl start balora-copia') saldrán cifradas (.tar.age)."
+echo "Las copias anteriores sin cifrar siguen en /var/backups/balora-home (root, 600): sácalas o bórralas tú."

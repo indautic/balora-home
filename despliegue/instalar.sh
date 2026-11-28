@@ -84,6 +84,17 @@ if [ -d "$SCRIPT_DIR/bin" ]; then
   done
 fi
 
+# Unidades de systemd (web, panel, leads, purga, copia). balora-leads.timer NO se activa aquí:
+# lo activa "sudo balora-clave-imap" cuando José pone la contraseña de Gmail.
+if [ -d "$SCRIPT_DIR/systemd" ]; then
+  for f in "$SCRIPT_DIR"/systemd/*; do
+    install -m 0644 -o root -g root "$f" "/etc/systemd/system/$(basename "$f")"
+  done
+  systemctl daemon-reload
+  systemctl enable balora-web.service balora-admin.service balora-purga.timer balora-copia.timer >/dev/null 2>&1 || true
+  systemctl start balora-purga.timer balora-copia.timer
+fi
+
 log "5/9 Swap ${SWAP_SIZE} y swappiness=${SWAPPINESS}"
 if ! swapon --show=NAME --noheadings | grep -qx /swapfile; then
   if [ ! -e /swapfile ]; then

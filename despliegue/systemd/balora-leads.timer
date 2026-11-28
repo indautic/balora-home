@@ -1,0 +1,11 @@
+[Unit]
+Description=Balora Home - revisar leads cada 10 minutos
+# NO se activa solo: lo habilita "sudo balora-clave-imap" cuando José pone la contraseña de Gmail.
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=10min
+AccuracySec=30s
+
+[Install]
+WantedBy=timers.target

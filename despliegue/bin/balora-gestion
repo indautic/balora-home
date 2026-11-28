@@ -1,0 +1,60 @@
+#!/usr/bin/env bash
+# Atajo de administración de Balora Home.
+#   sudo balora-gestion              resumen: estado + cuentas + últimas líneas de log
+#   sudo balora-gestion estado       servicios y temporizadores
+#   sudo balora-gestion logs [unidad] [líneas]   p. ej.: logs web 50  (web|admin|leads|copia|purga)
+#   sudo balora-gestion contar       nº de propiedades y de leads (solo números)
+set -uo pipefail
+[ "$(id -u)" -eq 0 ] || exec sudo "$0" "$@"
+ENV_FILE="${BALORA_ENV_FILE:-/etc/balora-home.env}"
+
+estado() {
+  echo "== Servicios"
+  for u in balora-web balora-admin; do
+    printf '  %-14s %s\n' "$u" "$(systemctl is-active "$u.service" 2>&1)"
+  done
+  echo "== Temporizadores"
+  for t in balora-leads balora-purga balora-copia; do
+    printf '  %-14s %s (%s)\n' "$t" "$(systemctl is-active "$t.timer" 2>&1)" "$(systemctl is-enabled "$t.timer" 2>&1)"
+  done
+  systemctl list-timers 'balora-*' --no-pager 2>/dev/null | sed -n '1,6p' | sed 's/^/  /'
+}
+
+logs() {
+  local unit="${1:-}" n="${2:-15}"
+  if [ -n "$unit" ]; then
+    journalctl -u "balora-${unit#balora-}" -n "$n" --no-pager
+  else
+    for u in web admin leads purga copia; do
+      echo "== balora-$u (últimas $n líneas)"
+      journalctl -u "balora-$u" -n "$n" --no-pager -q 2>/dev/null | sed 's/^/  /'
+    done
+  fi
+}
+
+contar() {
+  echo "== Cuentas (solo números)"
+  local key
+  key="$(grep '^ADMIN_API_KEY=' "$ENV_FILE" | head -1 | cut -d= -f2-)"
+  if [ -z "$key" ]; then echo "  (no hay ADMIN_API_KEY)"; return; fi
+  curl -fsS --max-time 10 -H "Authorization: Bearer $key" http://127.0.0.1:3000/api/admin/summary 2>/dev/null \
+    | node -e '
+        let s = ""; process.stdin.on("data", d => s += d).on("end", () => {
+          try {
+            const j = JSON.parse(s), p = j.properties, l = j.leads;
+            console.log("  Propiedades: " + (p.published + p.draft + p.archived) +
+              " (publicadas " + p.published + ", borrador " + p.draft + ", archivadas " + p.archived + ")");
+            console.log("  Leads: " + l.total + "  (nuevos sin contactar: " + l.withStatusNew + ")");
+          } catch { console.log("  (respuesta no válida de la API)"); }
+        });' \
+    || echo "  (la web no responde: ¿está en marcha balora-web?)"
+  unset key
+}
+
+case "${1:-todo}" in
+  estado) estado ;;
+  logs) logs "${2:-}" "${3:-15}" ;;
+  contar) contar ;;
+  todo|"") estado; contar; logs "" 5 ;;
+  *) sed -n '2,8p' "$0"; exit 1 ;;
+esac
