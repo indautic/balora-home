@@ -1,10 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { db, seedIfEmpty } from "@/lib/db";
-import { seedProperties, idealistaProfileUrl } from "@/lib/seed-data";
+import { seedProperties } from "@/lib/seed-data";
 
 seedIfEmpty(seedProperties);
-
-export { idealistaProfileUrl };
 
 export type Photo = { id: string; url: string };
 
@@ -16,7 +14,8 @@ export type Property = {
   priceBefore?: string | null;
   tag?: string | null;
   details: string[];
-  href: string;
+  /** Dato INTERNO (solo para casar leads por código de anuncio). Nunca se pinta ni se enlaza en la web. */
+  idealistaUrl: string;
   videoUrl?: string | null;
   published: boolean;
   archived: boolean;
@@ -24,6 +23,15 @@ export type Property = {
   photos: Photo[];
   coverPhoto: string | null;
 };
+
+/** Lo que puede llegar al navegador de un visitante: sin el dato interno idealistaUrl. */
+export type PublicProperty = Omit<Property, "idealistaUrl">;
+
+function toPublic(p: Property): PublicProperty {
+  const { idealistaUrl, ...rest } = p;
+  void idealistaUrl;
+  return rest;
+}
 
 type PropertyRow = {
   id: string;
@@ -55,7 +63,7 @@ function hydrate(row: PropertyRow, photos: PhotoRow[]): Property {
     priceBefore: row.price_before,
     tag: row.tag,
     details: JSON.parse(row.details),
-    href: row.idealista_url,
+    idealistaUrl: row.idealista_url,
     videoUrl: row.video_url,
     published: !!row.published,
     archived: !!row.archived,
@@ -66,14 +74,14 @@ function hydrate(row: PropertyRow, photos: PhotoRow[]): Property {
 }
 
 /** Live on the public site: published and not archived. */
-export function getPublishedProperties(): Property[] {
+export function getPublishedProperties(): PublicProperty[] {
   const rows = db
     .prepare(
       "SELECT * FROM properties WHERE published = 1 AND archived = 0 ORDER BY sort_order ASC, created_at DESC"
     )
     .all() as PropertyRow[];
   const photos = db.prepare("SELECT * FROM property_photos").all() as PhotoRow[];
-  return rows.map((r) => hydrate(r, photos));
+  return rows.map((r) => toPublic(hydrate(r, photos)));
 }
 
 /** Admin dashboard's main list: published + drafts, excludes archived. */
@@ -109,6 +117,22 @@ export function getProperty(id: string): Property | null {
   return hydrate(row, photos);
 }
 
+/** Ficha pública: solo si está publicada y no archivada, y sin datos internos. */
+export function getPublicProperty(id: string): PublicProperty | null {
+  const p = getProperty(id);
+  if (!p || !p.published || p.archived) return null;
+  return toPublic(p);
+}
+
+export function getExistingPropertyIds(): Set<string> {
+  const rows = db.prepare("SELECT id FROM properties").all() as { id: string }[];
+  return new Set(rows.map((r) => r.id));
+}
+
+export function photoExists(photoId: string): boolean {
+  return !!db.prepare("SELECT 1 FROM property_photos WHERE id = ?").get(photoId);
+}
+
 export function createProperty(input: {
   title: string;
   location: string;
@@ -116,7 +140,7 @@ export function createProperty(input: {
   priceBefore?: string;
   tag?: string;
   details: string[];
-  href: string;
+  idealistaUrl: string;
   videoUrl?: string;
 }): string {
   const id = randomUUID();
@@ -136,7 +160,7 @@ export function createProperty(input: {
     priceBefore: input.priceBefore || null,
     tag: input.tag || null,
     details: JSON.stringify(input.details),
-    href: input.href,
+    href: input.idealistaUrl,
     videoUrl: input.videoUrl || null,
     sort_order: (maxOrder ?? -1) + 1,
   });
@@ -152,7 +176,7 @@ export function updateProperty(
     priceBefore?: string;
     tag?: string;
     details: string[];
-    href: string;
+    idealistaUrl: string;
     videoUrl?: string;
     published: boolean;
   }
@@ -169,7 +193,7 @@ export function updateProperty(
     priceBefore: input.priceBefore || null,
     tag: input.tag || null,
     details: JSON.stringify(input.details),
-    href: input.href,
+    href: input.idealistaUrl,
     videoUrl: input.videoUrl || null,
     published: input.published ? 1 : 0,
   });

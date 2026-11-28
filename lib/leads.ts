@@ -65,6 +65,10 @@ export function getNewLeadsCount(): number {
   ).c;
 }
 
+export function leadExists(id: string): boolean {
+  return !!db.prepare("SELECT 1 FROM leads WHERE id = ?").get(id);
+}
+
 export function updateLeadStatus(id: string, status: LeadStatus) {
   db.prepare("UPDATE leads SET status = ? WHERE id = ?").run(status, id);
 }
