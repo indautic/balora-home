@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
+import { EMAIL_CONTACTO } from "@/lib/contacto";
 
 export const metadata: Metadata = {
   title: "Aviso legal y política de privacidad | Balora Home",
@@ -35,11 +36,17 @@ export default function AvisoLegalPage() {
                 <strong>Titular:</strong> [Nombre legal de la empresa o
                 persona autónoma titular de Balora Home] · <strong>NIF/CIF:</strong>{" "}
                 [pendiente] · <strong>Domicilio:</strong> Carrer Orient 84,
-                Sant Cugat del Vallès, 08172, Barcelona · <strong>Email:</strong>{" "}
-                <a href="mailto:info@balorahome.com" className="underline">
-                  info@balorahome.com
-                </a>{" "}
-                · <strong>Teléfono:</strong> 648 495 983.
+                Sant Cugat del Vallès, 08172, Barcelona ·{" "}
+                {EMAIL_CONTACTO && (
+                  <>
+                    <strong>Email:</strong>{" "}
+                    <a href={`mailto:${EMAIL_CONTACTO}`} className="underline">
+                      {EMAIL_CONTACTO}
+                    </a>{" "}
+                    ·{" "}
+                  </>
+                )}
+                <strong>Teléfono:</strong> 648 495 983.
               </p>
             </section>
 
@@ -48,8 +55,8 @@ export default function AvisoLegalPage() {
                 2. Finalidad del tratamiento de datos
               </h2>
               <p className="mt-3">
-                Los datos personales facilitados a través del formulario de
-                contacto, de WhatsApp o de correo electrónico se utilizan
+                Los datos personales facilitados a través de
+                WhatsApp, del teléfono o del correo electrónico se utilizan
                 únicamente para responder a la solicitud de información,
                 valoración de propiedades o gestión de la relación comercial
                 con el usuario. No se utilizan para ninguna otra finalidad ni
@@ -102,9 +109,13 @@ export default function AvisoLegalPage() {
                 Cualquier persona tiene derecho a acceder, rectificar y
                 suprimir sus datos, así como a ejercer los derechos de
                 limitación, oposición y portabilidad, escribiendo a{" "}
-                <a href="mailto:info@balorahome.com" className="underline">
-                  info@balorahome.com
-                </a>
+                {EMAIL_CONTACTO ? (
+                  <a href={`mailto:${EMAIL_CONTACTO}`} className="underline">
+                    {EMAIL_CONTACTO}
+                  </a>
+                ) : (
+                  <>Balora Home por WhatsApp o por teléfono (648 495 983)</>
+                )}
                 .
               </p>
             </section>
