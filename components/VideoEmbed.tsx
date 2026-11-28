@@ -1,24 +1,45 @@
+const YOUTUBE_HOSTS = new Set(["youtube.com", "www.youtube.com", "m.youtube.com"]);
+const VIMEO_HOSTS = new Set(["vimeo.com", "player.vimeo.com"]);
+const YOUTUBE_ID = /^[A-Za-z0-9_-]{6,20}$/;
+const VIMEO_ID = /^\d{5,15}$/;
+
 function getEmbedSrc(url: string): string | null {
+  let u: URL;
   try {
-    const u = new URL(url);
-    if (u.hostname.includes("youtube.com")) {
-      const id = u.searchParams.get("v");
-      if (id) return `https://www.youtube.com/embed/${id}`;
-      const shortMatch = u.pathname.match(/\/(?:shorts|embed)\/([^/?]+)/);
-      if (shortMatch) return `https://www.youtube.com/embed/${shortMatch[1]}`;
-    }
-    if (u.hostname === "youtu.be") {
-      const id = u.pathname.replace("/", "");
-      if (id) return `https://www.youtube.com/embed/${id}`;
-    }
-    if (u.hostname.includes("vimeo.com")) {
-      const id = u.pathname.split("/").filter(Boolean).pop();
-      if (id) return `https://player.vimeo.com/video/${id}`;
-    }
+    u = new URL(url);
   } catch {
     return null;
   }
+  if (u.protocol !== "https:" && u.protocol !== "http:") return null;
+  const host = u.hostname.toLowerCase();
+
+  if (YOUTUBE_HOSTS.has(host)) {
+    const id = u.searchParams.get("v");
+    if (id && YOUTUBE_ID.test(id)) return `https://www.youtube.com/embed/${id}`;
+    const m = u.pathname.match(/^\/(?:shorts|embed)\/([^/?]+)/);
+    if (m && YOUTUBE_ID.test(m[1])) return `https://www.youtube.com/embed/${m[1]}`;
+    return null;
+  }
+  if (host === "youtu.be") {
+    const id = u.pathname.replace("/", "");
+    if (YOUTUBE_ID.test(id)) return `https://www.youtube.com/embed/${id}`;
+    return null;
+  }
+  if (VIMEO_HOSTS.has(host)) {
+    const id = u.pathname.split("/").filter(Boolean).pop();
+    if (id && VIMEO_ID.test(id)) return `https://player.vimeo.com/video/${id}`;
+    return null;
+  }
   return null;
+}
+
+function isHttpUrl(url: string): boolean {
+  try {
+    const u = new URL(url);
+    return u.protocol === "https:" || u.protocol === "http:";
+  } catch {
+    return false;
+  }
 }
 
 export default function VideoEmbed({ url }: { url: string }) {
@@ -39,6 +60,7 @@ export default function VideoEmbed({ url }: { url: string }) {
   }
 
   // TikTok and other platforms without a plain iframe embed: link out instead.
+  if (!isHttpUrl(url)) return null;
   return (
     <a
       href={url}

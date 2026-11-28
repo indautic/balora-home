@@ -1,8 +1,13 @@
 import { NextResponse } from "next/server";
 import { requireApiKey } from "@/lib/api-auth";
-import { parseDetails } from "@/lib/form-utils";
-import { addPhoto, createProperty, getActiveProperties, getArchivedProperties } from "@/lib/properties";
-import { saveUploadedImage } from "@/lib/upload";
+import {
+  addPhoto,
+  createProperty,
+  getActiveProperties,
+  getArchivedProperties,
+} from "@/lib/properties";
+import { prepareImages, saveImage } from "@/lib/upload";
+import { errorResponse, getImageFiles, parsePropertyForm, readForm } from "@/lib/validate";
 
 export async function GET(request: Request) {
   const authError = requireApiKey(request);
@@ -18,26 +23,16 @@ export async function POST(request: Request) {
   const authError = requireApiKey(request);
   if (authError) return authError;
 
-  const formData = await request.formData();
+  try {
+    const form = await readForm(request);
+    const input = parsePropertyForm(form);
+    const images = await prepareImages(getImageFiles(form, "photos"));
 
-  const id = createProperty({
-    title: String(formData.get("title") ?? ""),
-    location: String(formData.get("location") ?? ""),
-    price: String(formData.get("price") ?? ""),
-    priceBefore: String(formData.get("priceBefore") ?? "") || undefined,
-    tag: String(formData.get("tag") ?? "") || undefined,
-    details: parseDetails(String(formData.get("details") ?? "")),
-    href: String(formData.get("href") ?? ""),
-    videoUrl: String(formData.get("videoUrl") ?? "") || undefined,
-  });
+    const id = createProperty(input);
+    for (const img of images) addPhoto(id, await saveImage(img, `properties/${id}`));
 
-  const files = formData.getAll("photos") as File[];
-  for (const file of files) {
-    if (file && file.size > 0) {
-      const url = await saveUploadedImage(file, `properties/${id}`);
-      addPhoto(id, url);
-    }
+    return NextResponse.json({ id }, { status: 201 });
+  } catch (e) {
+    return errorResponse(e);
   }
-
-  return NextResponse.json({ id }, { status: 201 });
 }

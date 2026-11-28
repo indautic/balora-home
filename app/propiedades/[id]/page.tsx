@@ -7,7 +7,8 @@ import PropertyGallery from "@/components/PropertyGallery";
 import VideoEmbed from "@/components/VideoEmbed";
 import WhatsAppIcon from "@/components/WhatsAppIcon";
 import Reveal from "@/components/Reveal";
-import { getProperty, getPublishedProperties } from "@/lib/properties";
+import { getPublicProperty, getPublishedProperties } from "@/lib/properties";
+import { SITE_NAME, SITE_URL } from "@/lib/site";
 import { buildWhatsAppUrl, propertyWhatsAppMessage } from "@/lib/whatsapp";
 
 // Property data can change any time from the admin app's API — never serve
@@ -15,9 +16,7 @@ import { buildWhatsAppUrl, propertyWhatsAppMessage } from "@/lib/whatsapp";
 export const dynamic = "force-dynamic";
 
 async function loadProperty(id: string) {
-  const property = getProperty(id);
-  if (!property || !property.published || property.archived) return null;
-  return property;
+  return getPublicProperty(id);
 }
 
 export async function generateMetadata({
@@ -29,9 +28,30 @@ export async function generateMetadata({
   const property = await loadProperty(id);
   if (!property) return { title: "Propiedad no encontrada | Balora Home" };
 
+  const title = `${property.title} — ${property.location} | Balora Home`;
+  const description = `${property.title} en ${property.location}. ${property.price}. ${property.details.join(", ")}.`;
+
   return {
-    title: `${property.title} — ${property.location} | Balora Home`,
-    description: `${property.title} en ${property.location}. ${property.price}. ${property.details.join(", ")}.`,
+    title,
+    description,
+    // Vista previa al compartir (WhatsApp, etc.): foto de portada de la ficha.
+    // Las URL de imagen necesitan dominio absoluto, así que solo hay imagen con SITE_URL.
+    openGraph: {
+      type: "website",
+      locale: "es_ES",
+      siteName: SITE_NAME,
+      title,
+      description,
+      ...(SITE_URL ? { url: `${SITE_URL}/propiedades/${property.id}` } : {}),
+      ...(SITE_URL && property.coverPhoto
+        ? { images: [{ url: `${SITE_URL}${property.coverPhoto}`, alt: property.title }] }
+        : {}),
+    },
+    twitter: {
+      card: SITE_URL && property.coverPhoto ? "summary_large_image" : "summary",
+      title,
+      description,
+    },
   };
 }
 

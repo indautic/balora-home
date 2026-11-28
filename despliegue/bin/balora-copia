@@ -1,0 +1,57 @@
+#!/usr/bin/env bash
+# Copia diaria de Balora Home: bases de datos (sqlite3 .backup, coherente aunque la web esté
+# en marcha) + fotos subidas, en UN archivo en /var/backups/balora-home.
+#  - Si hay AGE_RECIPIENT en /etc/balora-home.env (clave PÚBLICA de age, la pone José con
+#    "sudo balora-clave-copias") el archivo sale cifrado: balora-AAAAMMDD-HHMMSS.tar.age,
+#    y se puede sacar de la máquina sin que nadie sin la clave privada lo lea.
+#  - Si no hay clave, se guarda sin cifrar (.tar, root 600, solo en esta máquina) y se avisa.
+# Se conservan las 14 copias más recientes.
+set -euo pipefail
+umask 077
+
+DATA="${BALORA_DATA_DIR:-/var/lib/balora-home}"
+DEST="${BALORA_BACKUP_DIR:-/var/backups/balora-home}"
+KEEP="${BALORA_BACKUP_KEEP:-14}"
+stamp="$(date +%Y%m%d-%H%M%S)"
+name="balora-$stamp"
+
+install -d -m 0700 "$DEST"
+work="$(mktemp -d "$DEST/.trabajo.XXXXXX")"
+trap 'rm -rf "$work"' EXIT
+mkdir "$work/$name"
+
+n=0
+for db in balora.db admin.db; do
+  if [ -f "$DATA/$db" ]; then
+    sqlite3 "$DATA/$db" ".backup '$work/$name/$db'"
+    res="$(sqlite3 "$work/$name/$db" 'PRAGMA integrity_check;')"
+    [ "$res" = "ok" ] || { echo "ERROR: la copia de $db no pasa integrity_check" >&2; exit 1; }
+    n=$((n + 1))
+  fi
+done
+[ "$n" -gt 0 ] || { echo "ERROR: no hay ninguna base de datos que copiar en $DATA" >&2; exit 1; }
+
+# Si sqlite3 (como root) hubiera creado algún archivo auxiliar en la carpeta de datos, que siga siendo de balora.
+find "$DATA" -maxdepth 1 -user root -exec chown balora:balora {} + 2>/dev/null || true
+
+parts=(-C "$work" "$name")
+[ -d "$DATA/uploads" ] && parts+=(-C "$DATA" uploads)
+
+if [ -n "${AGE_RECIPIENT:-}" ]; then
+  out="$DEST/$name.tar.age"
+  tar -cf - "${parts[@]}" | age -r "$AGE_RECIPIENT" -o "$out.parcial"
+  mv "$out.parcial" "$out"
+else
+  out="$DEST/$name.tar"
+  echo "AVISO: sin AGE_RECIPIENT (ejecuta 'sudo balora-clave-copias'): copia SIN cifrar, solo local." >&2
+  tar -cf "$out.parcial" "${parts[@]}"
+  mv "$out.parcial" "$out"
+fi
+chmod 600 "$out"
+
+# Rotación: se quedan las $KEEP más recientes.
+find "$DEST" -maxdepth 1 -type f \( -name "balora-*.tar" -o -name "balora-*.tar.age" \) -printf "%T@ %p\n" \
+  | sort -rn | tail -n +"$((KEEP + 1))" | cut -d" " -f2- | xargs -r rm -f --
+
+size="$(du -h "$out" | cut -f1)"
+echo "Copia hecha: $(basename "$out") ($size), $n base(s) de datos. Copias guardadas: $(find "$DEST" -maxdepth 1 -type f -name "balora-*.tar*" | wc -l)"

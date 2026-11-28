@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# Regenera ADMIN_API_KEY (la clave entre el panel y la web) SIN mostrarla y reinicia los dos servicios.
+#   sudo balora-clave-api
+set -euo pipefail
+. "$(dirname "$(readlink -f "$0")")/_entorno.sh"
+necesita_root
+
+nueva="$(openssl rand -hex 32)"
+poner_entorno ADMIN_API_KEY "$nueva"
+unset nueva
+
+for unit in balora-web balora-admin; do
+  if systemctl cat "$unit.service" >/dev/null 2>&1; then
+    systemctl restart "$unit.service" && echo "Reiniciado: $unit"
+  fi
+done
+echo "ADMIN_API_KEY regenerada (no se muestra). La clave anterior ya no vale."

@@ -5,10 +5,12 @@ Web de Balora Home, inmobiliaria boutique en Sant Cugat del Vallès. Next.js
 
 Este repo es **solo la web pública** más una API interna
 (`/api/admin/**`). La gestión (propiedades, leads, reseñas, ajustes) vive
-en un proyecto aparte, [`balora-home-admin`](../balora-home-admin), que el
-propietario del negocio ejecuta en su propio ordenador — no hay ningún
-panel de administración público en este sitio, por protección de los
-datos de los leads (nombre y teléfono de terceros).
+en un proyecto aparte, [`balora-home-admin`](../balora-home-admin), que **no se
+publica en internet**: escucha solo en `127.0.0.1:4100` dentro del servidor y se
+abre desde la tailnet con Tailscale Serve. La API solo responde a peticiones
+que llegan por el bucle local (`Host: 127.0.0.1:3000`, sin cabeceras de
+Cloudflare); desde fuera, `/api/admin/**` devuelve 404. Así los datos de los
+leads (nombre y teléfono de terceros) no pasan por ningún sitio público.
 
 ## Desarrollo local
 
@@ -35,9 +37,23 @@ la lógica de negocio sigue siendo la misma de siempre
 (`lib/properties.ts`, `lib/leads.ts`, `lib/reviews.ts`, `lib/settings.ts`,
 `lib/upload.ts`), solo cambia cómo se invoca.
 
-Los datos se guardan en `data/balora.db` (SQLite) y las fotos en
-`public/uploads/`. Ninguna de las dos carpetas está en git — son datos que
+Los datos (base SQLite `balora.db` y fotos en `uploads/`) viven en la carpeta
+`BALORA_DATA_DIR` (por defecto `./data` en desarrollo; en el servidor,
+`/var/lib/balora-home`). Las fotos se sirven desde `/uploads/...` con un
+route handler (`app/uploads/[...ruta]/route.ts`), no desde `public/`. Ninguna de las dos carpetas está en git — son datos que
 vive el propio servidor, no código fuente.
+
+## Retención de leads
+
+`npm run purge-leads` borra los leads con más de `LEADS_RETENCION_DIAS` días (por
+defecto 365; entero entre 30 y 3650) y solo imprime cuántos. Está pensado para un
+timer diario de systemd. Un lead concreto se borra al momento desde el panel
+(derecho de supresión).
+
+## Contraseña del panel
+
+`sudo balora-clave-admin` (ver `despliegue/bin/`): pide la contraseña dos veces sin
+mostrarla, guarda su hash scrypt en `/etc/balora-home.env` y cierra todas las sesiones.
 
 ## Leads de idealista
 
@@ -138,3 +154,91 @@ periódica de `npm run fetch-leads` (ver sección "Leads de idealista").
   de entrada, hace falta contratar un proveedor (p. ej. Resend) y añadir su
   API key como variable de entorno — decisión y credencial que le
   corresponden al propietario del negocio, no algo que deba rellenar yo.
+
+## Despliegue en el servidor (VM de Proxmox o minipc)
+
+```bash
+sudo despliegue/instalar.sh      # base: usuario, carpetas, UFW, SSH, swap, Node, unidades de systemd, scripts
+despliegue/desplegar.sh          # compila lo que hay en HEAD y lo instala en /opt (web y panel); con "web" o "admin" solo uno
+sudo balora-gestion              # estado, cuentas y últimos logs
+```
+
+`desplegar.sh` construye en `/opt/<app>.nuevo` con dependencias de desarrollo, ejecuta
+`npm prune --omit=dev`, empaqueta `fetch-leads` y `purge-leads` a JS (`dist/*.mjs`, con esbuild,
+que ya viene como dependencia transitiva de `tsx`; no se añade ningún paquete) y cambia de versión
+con un renombrado. Si el servicio no responde tras el cambio, vuelve a la versión anterior.
+En `/opt` el código es de root y solo de lectura para `balora`; la caché de Next
+(`.next/cache`) es un enlace a `/var/lib/balora-home/cache-*`.
+
+### Servicios (systemd, `despliegue/systemd/`)
+
+| Unidad | Qué hace |
+| --- | --- |
+| `balora-web` | `next start -H 127.0.0.1 -p 3000` |
+| `balora-admin` | `next start -H 127.0.0.1 -p 4100` (el panel) |
+| `balora-leads.timer` | cada 10 min, `dist/fetch-leads.mjs`. **No se activa solo**: lo activa `sudo balora-clave-imap` |
+| `balora-purga.timer` | cada día 03:30, borra leads más viejos que `LEADS_RETENCION_DIAS` (365 por defecto) |
+| `balora-copia.timer` | cada día 03:00, `sqlite3 .backup` de `balora.db` y `admin.db` + `uploads/`, 14 copias |
+
+Todas con `User=balora` (la copia, como root pero recortada), `EnvironmentFile=/etc/balora-home.env` y
+endurecidas (`NoNewPrivileges`, `ProtectSystem=strict`, `ReadWritePaths=/var/lib/balora-home`,
+`ProtectHome`, `PrivateTmp`, `PrivateDevices`, `ProtectKernel*`, `ProtectControlGroups`,
+`RestrictNamespaces`, `RestrictSUIDSGID`, `LockPersonality`, `RestrictAddressFamilies`,
+`CapabilityBoundingSet=` vacío, `SystemCallFilter=@system-service`, `UMask=0077`…).
+**`MemoryDenyWriteExecute` queda fuera**: Node (V8) genera código en memoria y no arrancaría.
+Comprobación: `systemd-analyze security balora-web.service` (web 0,9 · panel 0,9 · leads 1,1).
+
+### Claves y atajos (`despliegue/bin/`, se instalan en `/usr/local/sbin`)
+
+Los secretos los teclea José; nadie más los ve ni los genera (salvo `ADMIN_API_KEY`, que genera el
+instalador con `openssl rand -hex 32` directamente en el archivo).
+
+- `sudo balora-clave-admin` — contraseña del panel (guarda solo el hash scrypt y cierra las sesiones).
+- `sudo balora-clave-imap` — buzón y contraseña de aplicación de Google; activa `balora-leads.timer`.
+- `sudo balora-clave-copias` — clave **pública** de age para cifrar las copias (la privada se queda con José).
+- `sudo balora-clave-api` — regenera `ADMIN_API_KEY` sin mostrarla y reinicia web y panel.
+- `sudo balora-gestion [estado|logs [unidad] [n]|contar]` — estado, logs y nº de propiedades/leads (solo números).
+
+Copias: `/var/backups/balora-home/balora-AAAAMMDD-HHMMSS.tar[.age]`. Sin clave de age se guardan
+**sin cifrar y solo en la máquina** (root, 600); con ella salen como `.tar.age` y se pueden sacar de
+la máquina. Restaurar: `age -d -i clave.txt copia.tar.age | tar -x -C /carpeta/temporal`.
+
+### Panel por Tailscale Serve
+
+```bash
+sudo tailscale serve --bg --https=443 http://127.0.0.1:4100
+```
+
+El panel solo se ve desde la tailnet (`https://<nombre>.<tailnet>.ts.net`). Serve fija
+`X-Forwarded-For` (con la IP real, descartando la que mande el cliente), `X-Forwarded-Host`,
+`Tailscale-User-Login` y `Host`/`Origin` coinciden con el nombre de la tailnet, así que no hace falta
+`ADMIN_ALLOWED_ORIGINS`.
+
+## Túnel de Cloudflare (pendiente: aún no hay dominio)
+
+**No está montado.** Cuando haya dominio: instalar `cloudflared` solo desde el repositorio apt firmado
+oficial de Cloudflare (comprobando la huella de su clave contra la publicada por Cloudflare), crear el
+túnel y poner `SITE_URL=https://tu-dominio` en `/etc/balora-home.env`. La configuración
+(`/etc/cloudflared/config.yml`) debe tener la regla que devuelve 404 a `^/api/admin` **antes** de la
+regla general:
+
+```yaml
+tunnel: <ID-DEL-TÚNEL>
+credentials-file: /etc/cloudflared/<ID-DEL-TÚNEL>.json
+
+ingress:
+  # 1) La API interna NUNCA sale por el túnel (el panel la usa por 127.0.0.1:3000).
+  - hostname: tu-dominio.example
+    path: ^/api/admin
+    service: http_status:404
+  # 2) Todo lo demás, a la web pública (solo bucle local).
+  - hostname: tu-dominio.example
+    service: http://127.0.0.1:3000
+  # 3) Cualquier otra cosa.
+  - service: http_status:404
+```
+
+Notas: no pongas `originRequest.httpHostHeader: 127.0.0.1:3000` (anularía la segunda defensa: la web
+ya devuelve 404 a `/api/admin/**` si el `Host` no es `127.0.0.1:3000` o si llegan `cf-ray`/
+`cf-connecting-ip`). `cloudflared` solo hace conexiones de salida, así que UFW no cambia. El panel
+(`127.0.0.1:4100`) no se expone nunca por el túnel.

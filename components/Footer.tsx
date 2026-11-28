@@ -1,5 +1,6 @@
 import SeamFade from "@/components/SeamFade";
 import Logo from "@/components/Logo";
+import { EMAIL_CONTACTO } from "@/lib/contacto";
 
 const links = [
   { href: "#manifiesto", label: "Nosotros" },
@@ -43,11 +44,13 @@ export default function Footer() {
           </p>
           <ul className="space-y-2 text-sm">
             <li>Carrer Orient 84, Sant Cugat del Vallès, 08172</li>
-            <li>
-              <a href="mailto:info@balorahome.com" className="transition hover:text-brand-gold">
-                info@balorahome.com
-              </a>
-            </li>
+            {EMAIL_CONTACTO && (
+              <li>
+                <a href={`mailto:${EMAIL_CONTACTO}`} className="transition hover:text-brand-gold">
+                  {EMAIL_CONTACTO}
+                </a>
+              </li>
+            )}
             <li>
               <a href="tel:+34648495983" className="transition hover:text-brand-gold">
                 648 495 983

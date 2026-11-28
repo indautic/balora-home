@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { motion } from "motion/react";
-import type { Property } from "@/lib/properties";
+import type { PublicProperty } from "@/lib/properties";
 import PropertyCard from "@/components/PropertyCard";
 
 const ALL = "__all__";
@@ -13,7 +13,7 @@ const selectClass =
 export default function PropiedadesGrid({
   properties,
 }: {
-  properties: (Property & { type: string })[];
+  properties: (PublicProperty & { type: string })[];
 }) {
   const [zona, setZona] = useState(ALL);
   const [tipo, setTipo] = useState(ALL);

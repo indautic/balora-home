@@ -1,10 +1,10 @@
 import Image from "next/image";
 import Link from "next/link";
-import type { Property } from "@/lib/properties";
+import type { PublicProperty } from "@/lib/properties";
 import { buildWhatsAppUrl, propertyWhatsAppMessage } from "@/lib/whatsapp";
 import WhatsAppIcon from "@/components/WhatsAppIcon";
 
-export default function PropertyCard({ property: p }: { property: Property }) {
+export default function PropertyCard({ property: p }: { property: PublicProperty }) {
   const detailHref = `/propiedades/${p.id}`;
   const whatsappHref = buildWhatsAppUrl(propertyWhatsAppMessage(p.title, p.location));
 

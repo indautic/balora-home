@@ -1,5 +1,6 @@
 import Reveal, { RevealStagger, RevealItem } from "@/components/Reveal";
 import SeamFade from "@/components/SeamFade";
+import { getSetting, SETTINGS_KEYS } from "@/lib/settings";
 
 const pillars = [
   {
@@ -20,6 +21,8 @@ const pillars = [
 ];
 
 export default function Concepto() {
+  const conceptImage = getSetting(SETTINGS_KEYS.conceptImage);
+
   return (
     <section className="relative overflow-hidden bg-brand-dark py-24 text-brand-cream sm:py-32">
       <SeamFade />
@@ -28,7 +31,7 @@ export default function Concepto() {
         className="pointer-events-none absolute inset-y-0 right-0 hidden w-1/3 bg-cover bg-center opacity-15 [mask-image:linear-gradient(to_left,black,transparent)] lg:block"
         style={{
           backgroundImage:
-            "url('https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=1200&q=80')",
+            `url('${conceptImage}')`,
         }}
       />
 

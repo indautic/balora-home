@@ -1,0 +1,45 @@
+[Unit]
+Description=Balora Home - recoge los leads de idealista del buzón (IMAP, solo lectura)
+After=network-online.target
+Wants=network-online.target
+ConditionPathExists=/opt/balora-home/dist/fetch-leads.mjs
+
+[Service]
+Type=oneshot
+User=balora
+Group=balora
+WorkingDirectory=/opt/balora-home
+EnvironmentFile=/etc/balora-home.env
+Environment=NODE_ENV=production
+ExecStart=/usr/bin/node /opt/balora-home/dist/fetch-leads.mjs
+TimeoutStartSec=120
+MemoryMax=300M
+# --- Endurecimiento (systemd-analyze security) ---
+# MemoryDenyWriteExecute NO se usa: Node/V8 genera código en memoria (JIT) y no arrancaría.
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=/var/lib/balora-home
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+PrivateUsers=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+ProcSubset=pid
+RestrictNamespaces=yes
+RestrictSUIDSGID=yes
+RestrictRealtime=yes
+LockPersonality=yes
+RemoveIPC=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+CapabilityBoundingSet=
+AmbientCapabilities=
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources
+SystemCallArchitectures=native
+UMask=0077

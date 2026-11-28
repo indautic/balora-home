@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireApiKey } from "@/lib/api-auth";
-import { restoreProperty } from "@/lib/properties";
+import { getProperty, restoreProperty } from "@/lib/properties";
+import { notFoundResponse, validId } from "@/lib/validate";
 
 export async function POST(
   request: Request,
@@ -10,6 +11,8 @@ export async function POST(
   if (authError) return authError;
 
   const { id } = await params;
+  if (!validId(id) || !getProperty(id)) return notFoundResponse("Propiedad no encontrada.");
+
   restoreProperty(id);
   return NextResponse.json({ ok: true });
 }
