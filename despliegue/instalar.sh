@@ -76,6 +76,14 @@ if ! grep -q '^ADMIN_API_KEY=.' "$ENV_FILE"; then
   printf 'ADMIN_API_KEY=%s\n' "$(openssl rand -hex 32)" >> "$ENV_FILE"
 fi
 
+# Atajos de administración (balora-clave-*, etc.): root, solo ejecutables con sudo
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+if [ -d "$SCRIPT_DIR/bin" ]; then
+  for f in "$SCRIPT_DIR"/bin/*; do
+    [ -f "$f" ] && install -m 0755 -o root -g root "$f" "/usr/local/sbin/$(basename "$f")"
+  done
+fi
+
 log "5/9 Swap ${SWAP_SIZE} y swappiness=${SWAPPINESS}"
 if ! swapon --show=NAME --noheadings | grep -qx /swapfile; then
   if [ ! -e /swapfile ]; then

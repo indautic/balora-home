@@ -5,10 +5,12 @@ Web de Balora Home, inmobiliaria boutique en Sant Cugat del Vallès. Next.js
 
 Este repo es **solo la web pública** más una API interna
 (`/api/admin/**`). La gestión (propiedades, leads, reseñas, ajustes) vive
-en un proyecto aparte, [`balora-home-admin`](../balora-home-admin), que el
-propietario del negocio ejecuta en su propio ordenador — no hay ningún
-panel de administración público en este sitio, por protección de los
-datos de los leads (nombre y teléfono de terceros).
+en un proyecto aparte, [`balora-home-admin`](../balora-home-admin), que **no se
+publica en internet**: escucha solo en `127.0.0.1:4100` dentro del servidor y se
+abre desde la tailnet con Tailscale Serve. La API solo responde a peticiones
+que llegan por el bucle local (`Host: 127.0.0.1:3000`, sin cabeceras de
+Cloudflare); desde fuera, `/api/admin/**` devuelve 404. Así los datos de los
+leads (nombre y teléfono de terceros) no pasan por ningún sitio público.
 
 ## Desarrollo local
 
@@ -40,6 +42,18 @@ Los datos (base SQLite `balora.db` y fotos en `uploads/`) viven en la carpeta
 `/var/lib/balora-home`). Las fotos se sirven desde `/uploads/...` con un
 route handler (`app/uploads/[...ruta]/route.ts`), no desde `public/`. Ninguna de las dos carpetas está en git — son datos que
 vive el propio servidor, no código fuente.
+
+## Retención de leads
+
+`npm run purge-leads` borra los leads con más de `LEADS_RETENCION_DIAS` días (por
+defecto 365; entero entre 30 y 3650) y solo imprime cuántos. Está pensado para un
+timer diario de systemd. Un lead concreto se borra al momento desde el panel
+(derecho de supresión).
+
+## Contraseña del panel
+
+`sudo balora-clave-admin` (ver `despliegue/bin/`): pide la contraseña dos veces sin
+mostrarla, guarda su hash scrypt en `/etc/balora-home.env` y cierra todas las sesiones.
 
 ## Leads de idealista
 

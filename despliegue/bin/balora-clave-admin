@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+# Cambia la contraseña del panel de administración de Balora Home.
+#   sudo balora-clave-admin
+# La pide dos veces SIN mostrarla, guarda solo su hash scrypt (ADMIN_PASSWORD_HASH) en
+# /etc/balora-home.env, borra cualquier ADMIN_PASSWORD en texto plano, cierra todas las
+# sesiones abiertas (las sesiones llevan la huella de la contraseña) y reinicia el panel.
+set -euo pipefail
+
+ENV_FILE="${BALORA_ENV_FILE:-/etc/balora-home.env}"
+ADMIN_DIR="${BALORA_ADMIN_DIR:-/opt/balora-home-admin}"
+
+[ "$(id -u)" -eq 0 ] || { echo "Ejecuta con sudo." >&2; exit 1; }
+[ -f "$ADMIN_DIR/scripts/hash-password.mjs" ] || { echo "No encuentro $ADMIN_DIR/scripts/hash-password.mjs" >&2; exit 1; }
+[ -f "$ENV_FILE" ] || { echo "No existe $ENV_FILE (ejecuta antes despliegue/instalar.sh)." >&2; exit 1; }
+
+read -r -s -p "Nueva contraseña del panel (mínimo 12 caracteres): " p1; echo
+read -r -s -p "Repítela: " p2; echo
+[ "$p1" = "$p2" ] || { echo "No coinciden. No se ha cambiado nada." >&2; exit 1; }
+[ "${#p1}" -ge 12 ] || { echo "Demasiado corta (mínimo 12). No se ha cambiado nada." >&2; exit 1; }
+
+# La contraseña viaja por tubería (nunca por argumentos ni variables de entorno de otro proceso).
+hash="$(printf '%s' "$p1" | node "$ADMIN_DIR/scripts/hash-password.mjs")"
+unset p1 p2
+case "$hash" in scrypt:*) ;; *) echo "No se pudo calcular el hash." >&2; exit 1 ;; esac
+
+tmp="$(mktemp "${ENV_FILE}.XXXXXX")"
+chmod 600 "$tmp"
+# Fuera ADMIN_PASSWORD (texto plano), ADMIN_SESSION_SECRET (ya no se usa) y el hash anterior.
+grep -vE '^(ADMIN_PASSWORD|ADMIN_SESSION_SECRET|ADMIN_PASSWORD_HASH)=' "$ENV_FILE" > "$tmp" || true
+printf 'ADMIN_PASSWORD_HASH=%s\n' "$hash" >> "$tmp"
+chown --reference="$ENV_FILE" "$tmp"
+mv "$tmp" "$ENV_FILE"
+unset hash
+
+if systemctl cat balora-admin.service >/dev/null 2>&1; then
+  systemctl restart balora-admin.service
+  echo "Panel reiniciado."
+else
+  echo "(El servicio balora-admin aún no existe; se aplicará cuando se cree.)"
+fi
+echo "Contraseña cambiada. Todas las sesiones abiertas han quedado cerradas."
