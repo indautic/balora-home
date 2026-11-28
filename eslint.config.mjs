@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Scripts empaquetados por npm run build:scripts (generados, no se editan):
+    "dist/**",
   ]),
 ]);
 
